@@ -81,9 +81,9 @@ const TUSD8 = "0x456569838f1d43009A91ebA4263147Afd7233483";
 const EXPLORER = "https://explorer-test.qday.info";
 const CHAIN_ID = 44005;
 const RPC_URL = "https://rpc-test.qday.info";
-// Filled in after the testnet deploy; override with ?contract=0x…
+// Deployed on Aevum testnet 27 Nov 2026 (demo run, verified on-chain); override with ?contract=0x…
 const params = new URLSearchParams(location.search);
-let CONTRACT = params.get("contract") || "0x0000000000000000000000000000000000000000"; // TODO: testnet deploy address
+let CONTRACT = params.get("contract") || "0x6136FE616F95999f7f686256CDB1D1F267C8F84F"; // KumpulPay testnet
 const ERC20_ABI = ["function balanceOf(address) view returns (uint256)","function approve(address,uint256) returns (bool)","function allowance(address,address) view returns (uint256)","function decimals() view returns (uint8)"];
 const PAY_ABI = ["function potCount() view returns (uint256)","function pots(uint256) view returns (address organizer,address beneficiary,uint256 goal,uint64 deadline,uint256 raised,bool claimed,string memo)","function pledged(uint256,address) view returns (uint256)","function statusOf(uint256) view returns (uint8)","function createPot(address,uint256,uint64,string) returns (uint256)","function pledge(uint256,uint256)","function claim(uint256)","function refund(uint256)"];
 let provider, signer, account, pay, tusd8;

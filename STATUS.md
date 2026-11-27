@@ -29,6 +29,17 @@ Updated: 27 Nov 2026 ~23:45 WIB (subagent run)
 - Deployer/beneficiary: **`0x9F1f08FC4c5007a8CE579af20f27475dD98854Fc`**
 - Key: `deployer-key.json` (0600, git-ignored, NEVER share — testnet only, no real funds).
 
+## ✅ TESTNET DEMO DONE — 28 Nov 2026 ~00:03 WIB (subagent run)
+
+- **Faucet (Discord /faucet, browser task d7702803): VERIFIED on-chain 23:45 WIB** — wallet holds 1 tQDAY + 5 tUSD8. Faucet txs: tQDAY `0x1afca321ac086330fea9df2d92397c1ad2647743c9dac37e2cd3f1c37ad80cfe`, tUSD8 `0x1b490979e20b334bbad2e3891ca8c31c1d158bce53f3a5b9dbea2c4691fd608a` (both status 1).
+- **Demo `node scripts/testnet-demo.mjs demo` — FULL PASS, ~16 min, exit 0.** Deployer `0x9F1f08FC4c5007a8CE579af20f27475dD98854Fc`.
+  - KumpulPay deployed: **`0x6136FE616F95999f7f686256CDB1D1F267C8F84F`** — deploy tx `0x9e98a6af77a52322c1ed84f1c253b87f3c6a38f967393b940df67df7dc31b9cd` (block 4274247, status 1, gas 922.418). `deployed.json` written.
+  - Pot #0 (goal 3): create `0x0c0e547a…04f7`, approve 4 `0xc75f584e…8c7f`, pledge 3 `0xfa4502dc…9ac2` (raised 3.0), claim `0x56a6ec64…8692` → beneficiary back to 5.0 tUSD8.
+  - Pot #1 (goal 5): create `0x32b5f434…9bfd`, pledge 1 `0x45a16921…653d` (raised 1.0 < goal), refund `0x0144792b…915a` → 1.0 tUSD8 back.
+  - **Independent on-chain re-verification (fresh ethers read):** code 4.012 bytes, `token()` = real tUSD8, potCount 2, pot #0 claimed=true statusOf=3, pot #1 statusOf=2 with pledged=0, contract tUSD8 balance 0.0 (no funds stuck), deployer 5.0 tUSD8 + 0.998220025 tQDAY, all 7 tx receipts status=1.
+- **README.md + web/index.html updated** with contract address + all tx hashes (explorer links). Checklist: contract-deployed box ticked.
+- Committed locally (see git log).
+
 ## ⛔ BLOCKER: faucet — needs Discord (parent/browser task)
 
 - **Web faucet (faucet.qday.info) BLOCKED**: requires the recipient to hold ~0.0001 ETH or 1 USDT/USDC on Ethereum mainnet. Verified on-chain: agentic wallet holds only **0.00001 ETH** (10x short), 0 USDT, 0 USDC; TaskOn + Orbinum wallets 0/0. No known user wallet qualifies.
@@ -38,15 +49,15 @@ Updated: 27 Nov 2026 ~23:45 WIB (subagent run)
 
 ## Blockers for parent (not doable from here)
 
-1. **Discord /faucet funding** (above) — the one hard blocker before testnet deploy.
+1. ~~**Discord /faucet funding** — RESOLVED 27 Nov 23:43 WIB (browser task d7702803, 1 tQDAY + 5 tUSD8, verified on-chain).~~
 2. **GitHub repo**: `gh` is NOT logged in on this VM — create public repo (e.g. `kumpulpay-aevum`) under stokacc989-lang + push this directory + enable GitHub Pages on `web/` for the live demo link.
 3. **DoraHacks registration + submission**: needs login to dorahacks.io (user's DoraHacks account) — register + submit project (repo link, demo link, description) before 11 Dec 15:00 WIB. Submit early, portal slows at the end.
 4. **Top-5 live demo 15 Dec 06:00 UTC**: at least one team member must attend live — user's call if we place top 5.
 
-## Next steps (once funded — ~30 min of work)
+## Next steps (demo done — remaining)
 
-1. `node scripts/testnet-demo.mjs demo` (~16 min: two deadline waits) → collect tx hashes.
-2. Fill KumpulPay address + tx hashes into README.md + web/index.html `CONTRACT`.
+1. ~~`node scripts/testnet-demo.mjs demo` (~16 min: two deadline waits) → collect tx hashes.~~ DONE 28 Nov ~00:03 WIB.
+2. ~~Fill KumpulPay address + tx hashes into README.md + web/index.html `CONTRACT`.~~ DONE.
 3. Push to GitHub, enable Pages, verify demo link works logged-out.
 4. Submit on DoraHacks + record submission.
 5. Optional polish before 11 Dec: screenshots of the UI flow, short demo video (screen recording of the web UI + tx links).

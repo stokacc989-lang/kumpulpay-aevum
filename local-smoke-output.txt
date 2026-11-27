@@ -1,0 +1,23 @@
+== deploy MockUSD8 ==
+MockUSD8: 0x5FbDB2315678afecb367f032d93F642f64180aa3
+== mint 100 tUSD8 to acct ==
+mint tx: 0x0c78ce43759567f0b3017860fad1c66a4f5682a9c6a0cd51a9fde1098d8095d0
+== deploy KumpulPay (cast --create) ==
+KumpulPay: 0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0
+== approve + createPot(goal 3, deadline +600s) ==
+approve tx: 0x714931e38eb3e757ad622eec9fba05d1e1a75555c1a9a7908cd40f69327928aa
+createPot tx: 0xe3c3a04fc15f913104d86c5154108383c285d75b3aa1fb1514b1cdb95e92014c
+== pledge 3 tUSD8 ==
+pledge tx: 0x3a16402cb89f39ad592f7297ac19f4dcb955cdf5a031a382c0330ef0d73a8a26
+0
+== warp +601s, claim ==
+1
+claim tx: 0x43d8b497c7ffae915080fd23af7b8b69ff022d015916d8f78198cb7083ad13d9
+beneficiary tUSD8: 100000000 [1e8]
+== refund path: pot 1 goal 5, pledge 1, warp, refund ==
+createPot tx: 0x4129587245f0cb623d8500b5c4a905d7f59c5357ae28d3cd88942ebeb1c4dc64
+pledge tx: 0xcbca050166dfa42bcf94ba35648f334f7627550528d4b0a31abe49f36440e0c0
+2
+refund tx: 0xa087eaa8c6626e371f60279f9a248778bb768dcb3784dffe8e55e053f47b8955
+final tUSD8 (expect 100000000 = 100): 100000000 [1e8]
+SMOKE TEST DONE

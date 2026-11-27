@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KumpulPay — group money pot in tUSD8 (Aevum testnet)</title>
+<style>
+  :root { color-scheme: light; --bg:#f7f7f2; --card:#fff; --ink:#1c1c1a; --mut:#6b6b64; --acc:#0b6e4f; --acc2:#e8f5ee; --line:#e3e1d8; --warn:#8a5a00; --bad:#a02c2c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:#0b6e4f; color:#fff; padding:18px 20px; }
+  header h1 { margin:0; font-size:22px; }
+  header p { margin:4px 0 0; opacity:.9; font-size:14px; }
+  main { max-width:860px; margin:0 auto; padding:20px 16px 60px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  h2 { margin:0 0 10px; font-size:17px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  button { background:var(--acc); color:#fff; border:0; border-radius:8px; padding:9px 14px; font-size:14px; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  button.ghost { background:#fff; color:var(--acc); border:1px solid var(--acc); }
+  input, select { padding:9px 10px; border:1px solid var(--line); border-radius:8px; font-size:14px; width:100%; }
+  label { font-size:13px; color:var(--mut); display:block; margin:10px 0 4px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:600px){ .grid{grid-template-columns:1fr;} }
+  .pot { border:1px solid var(--line); border-radius:10px; padding:12px; margin-top:10px; }
+  .pot b { font-size:15px; }
+  .badge { display:inline-block; font-size:12px; padding:2px 8px; border-radius:20px; background:var(--acc2); color:var(--acc); }
+  .badge.warn { background:#fdf3d7; color:var(--warn); }
+  .badge.bad { background:#fde8e8; color:var(--bad); }
+  .badge.done { background:#e8e8e8; color:var(--mut); }
+  .mut { color:var(--mut); font-size:13px; }
+  .mono { font-family: ui-monospace, monospace; font-size:12px; word-break:break-all; }
+  #log { white-space:pre-wrap; font-size:13px; background:#111; color:#c9f5d8; border-radius:10px; padding:12px; max-height:220px; overflow:auto; }
+  a { color:var(--acc); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🫙 KumpulPay</h1>
+  <p>Group money pot in <b>tUSD8</b> on Aevum testnet (chain 44005) — kumpul dana bareng, cair kalau target tercapai, refund kalau tidak. Built for Aevum Builder Challenge #1.</p>
+</header>
+<main>
+  <div class="card">
+    <h2>Wallet</h2>
+    <div class="row">
+      <button id="connectBtn">Connect wallet</button>
+      <button id="addChainBtn" class="ghost">Add Aevum testnet</button>
+      <span id="acct" class="mut">Not connected</span>
+    </div>
+    <p class="mut" id="balances">tQDAY: — · tUSD8: —</p>
+    <p class="mut">No tQDAY / tUSD8 yet? Claim 1 tQDAY + 5 tUSD8 from the QDay Discord <b>/faucet</b> (free, testnet only). Contract: <span class="mono" id="contractAddr">—</span> <a id="explorerLink" href="#" target="_blank" rel="noopener">explorer ↗</a></p>
+  </div>
+
+  <div class="card">
+    <h2>Buat pot baru</h2>
+    <div class="grid">
+      <div><label>Penerima dana (beneficiary)</label><input id="fBeneficiary" placeholder="0x…"></div>
+      <div><label>Target (tUSD8)</label><input id="fGoal" type="number" min="1" step="0.000001" placeholder="mis. 10"></div>
+      <div><label>Deadline (jam dari sekarang, maks 720)</label><input id="fHours" type="number" min="1" max="720" value="24"></div>
+      <div><label>Memo (buat apa)</label><input id="fMemo" placeholder="mis. Kado guru kelas 6B"></div>
+    </div>
+    <p><button id="createBtn" disabled>Buat pot</button></p>
+    <p class="mut">Membuat pot gratis biaya apa pun kecuali gas testnet (tQDAY). Dana pledgers ditahan escrow di kontrak sampai deadline.</p>
+  </div>
+
+  <div class="card">
+    <h2>Pot yang ada <button id="refreshBtn" class="ghost">Refresh</button></h2>
+    <div id="pots"><p class="mut">Belum dimuat — connect wallet dulu atau tekan Refresh.</p></div>
+  </div>
+
+  <div class="card">
+    <h2>Activity log</h2>
+    <div id="log">Ready.\n</div>
+  </div>
+
+  <p class="mut">KumpulPay — Aevum Builder Challenge #1 (DoraHacks). Testnet only: tUSD8 &amp; tQDAY have no monetary value. Contract: KumpulPay.sol (MIT). How it works: pledge → deadline → goal reached = beneficiary claims everything; goal missed = each pledger refunds their own pledge. No admin key, no fees.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.17.0/dist/ethers.umd.min.js"></script>
+<script>
+const TUSD8 = "0x456569838f1d43009A91ebA4263147Afd7233483";
+const EXPLORER = "https://explorer-test.qday.info";
+const CHAIN_ID = 44005;
+const RPC_URL = "https://rpc-test.qday.info";
+// Filled in after the testnet deploy; override with ?contract=0x…
+const params = new URLSearchParams(location.search);
+let CONTRACT = params.get("contract") || "0x0000000000000000000000000000000000000000"; // TODO: testnet deploy address
+const ERC20_ABI = ["function balanceOf(address) view returns (uint256)","function approve(address,uint256) returns (bool)","function allowance(address,address) view returns (uint256)","function decimals() view returns (uint8)"];
+const PAY_ABI = ["function potCount() view returns (uint256)","function pots(uint256) view returns (address organizer,address beneficiary,uint256 goal,uint64 deadline,uint256 raised,bool claimed,string memo)","function pledged(uint256,address) view returns (uint256)","function statusOf(uint256) view returns (uint8)","function createPot(address,uint256,uint64,string) returns (uint256)","function pledge(uint256,uint256)","function claim(uint256)","function refund(uint256)"];
+let provider, signer, account, pay, tusd8;
+const $ = (id) => document.getElementById(id);
+const log = (m) => { $("log").textContent += m + "\n"; $("log").scrollTop = $("log").scrollHeight; };
+const STATUS = ["Open 🟢","Funded — bisa claim 🟡","Gagal — bisa refund 🔴","Claimed ✅"];
+const fmtT = (n) => (Number(n) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 6 });
+const toUnits = (s) => BigInt(Math.round(parseFloat(s) * 1e6));
+
+function setContract(addr) {
+  CONTRACT = addr;
+  $("contractAddr").textContent = addr;
+  $("explorerLink").href = EXPLORER + "/address/" + addr;
+}
+setContract(CONTRACT);
+
+async function ensureReadonly() {
+  if (!provider) provider = new ethers.JsonRpcProvider(RPC_URL);
+  if (!pay) { pay = new ethers.Contract(CONTRACT, PAY_ABI, provider); tusd8 = new ethers.Contract(TUSD8, ERC20_ABI, provider); }
+}
+
+async function connect() {
+  if (!window.ethereum) { alert("Butuh wallet browser (mis. MetaMask)."); return; }
+  provider = new ethers.BrowserProvider(window.ethereum);
+  await provider.send("eth_requestAccounts", []);
+  const net = await provider.getNetwork();
+  if (Number(net.chainId) !== CHAIN_ID) { await addChain(); }
+  signer = await provider.getSigner();
+  account = await signer.getAddress();
+  pay = new ethers.Contract(CONTRACT, PAY_ABI, signer);
+  tusd8 = new ethers.Contract(TUSD8, ERC20_ABI, signer);
+  $("acct").textContent = "Connected: " + account.slice(0, 6) + "…" + account.slice(-4);
+  $("createBtn").disabled = false;
+  $("fBeneficiary").value = account;
+  await refreshBalances(); await loadPots();
+  log("Connected " + account);
+}
+async function addChain() {
+  await window.ethereum.request({ method: "wallet_addEthereumChain", params: [{ chainId: "0xABE5", chainName: "Aevum Testnet", rpcUrls: [RPC_URL], blockExplorerUrls: [EXPLORER], nativeCurrency: { name: "tQDAY", symbol: "tQDAY", decimals: 18 } }] });
+}
+async function refreshBalances() {
+  if (!account) return;
+  const q = await provider.getBalance(account);
+  const u = await tusd8.balanceOf(account);
+  $("balances").textContent = "tQDAY: " + Number(ethers.formatEther(q)).toFixed(4) + " · tUSD8: " + fmtT(u);
+}
+async function loadPots() {
+  await ensureReadonly();
+  if (CONTRACT === "0x0000000000000000000000000000000000000000") { $("pots").innerHTML = "<p class='mut'>Contract belum di-deploy ke testnet — cek lagi setelah deploy (address akan diisi di sini).</p>"; return; }
+  const n = Number(await pay.potCount());
+  if (n === 0) { $("pots").innerHTML = "<p class='mut'>Belum ada pot. Buat yang pertama di atas 👆</p>"; return; }
+  let html = "";
+  for (let i = n - 1; i >= 0; i--) {
+    const p = await pay.pots(i);
+    const st = Number(await pay.statusOf(i));
+    const mine = account ? await pay.pledged(i, account) : 0n;
+    const dl = new Date(Number(p.deadline) * 1000).toLocaleString("id-ID");
+    const badge = st === 0 ? "" : st === 1 ? "warn" : st === 2 ? "bad" : "done";
+    html += `<div class="pot"><b>#${i} ${p.memo || "(tanpa memo)"}</b> <span class="badge ${badge}">${STATUS[st]}</span><br>
+      <span class="mut">Terkumpul <b>${fmtT(p.raised)}</b> / target <b>${fmtT(p.goal)}</b> tUSD8 · deadline ${dl}<br>
+      Beneficiary: <span class="mono">${p.beneficiary}</span> · Organizer: <span class="mono">${p.organizer}</span><br>
+      Pledge saya: ${fmtT(mine)} tUSD8</span>
+      <div class="row" style="margin-top:8px">
+        <input id="amt-${i}" type="number" min="0.000001" step="0.000001" placeholder="jumlah tUSD8" style="max-width:170px">
+        <button onclick="doPledge(${i})" ${st !== 0 || !account ? "disabled" : ""}>Pledge</button>
+        <button onclick="doClaim(${i})" ${st !== 1 || !account ? "disabled" : ""}>Claim (beneficiary)</button>
+        <button onclick="doRefund(${i})" class="ghost" ${st !== 2 || !account || mine === 0n ? "disabled" : ""}>Refund saya</button>
+      </div></div>`;
+  }
+  $("pots").innerHTML = html;
+}
+async function doPledge(i) {
+  const amt = toUnits($("amt-" + i).value || "0");
+  if (amt <= 0n) { alert("Isi jumlah dulu."); return; }
+  const allow = await tusd8.allowance(account, CONTRACT);
+  if (allow < amt) { log("Approving " + fmtT(amt) + " tUSD8…"); const tx = await tusd8.approve(CONTRACT, amt); await tx.wait(); log("approve tx: " + tx.hash); }
+  const tx = await pay.pledge(i, amt);
+  log("pledge tx: " + tx.hash); await tx.wait(); log("Pledge masuk ✅ " + EXPLORER + "/tx/" + tx.hash);
+  await refreshBalances(); await loadPots();
+}
+async function doClaim(i) { const tx = await pay.claim(i); log("claim tx: " + tx.hash); await tx.wait(); log("Claimed ✅"); await refreshBalances(); await loadPots(); }
+async function doRefund(i) { const tx = await pay.refund(i); log("refund tx: " + tx.hash); await tx.wait(); log("Refunded ✅"); await refreshBalances(); await loadPots(); }
+async function doCreate() {
+  const ben = $("fBeneficiary").value.trim();
+  const goal = toUnits($("fGoal").value || "0");
+  const hours = parseInt($("fHours").value || "24", 10);
+  const memo = $("fMemo").value.trim();
+  if (!ethers.isAddress(ben) || goal < 1000000n || hours < 1) { alert("Cek input: beneficiary valid, target ≥ 1 tUSD8, deadline ≥ 1 jam."); return; }
+  const dl = Math.floor(Date.now() / 1000) + hours * 3600;
+  const tx = await pay.createPot(ben, goal, dl, memo);
+  log("createPot tx: " + tx.hash); await tx.wait(); log("Pot dibuat ✅ " + EXPLORER + "/tx/" + tx.hash);
+  await loadPots();
+}
+$("connectBtn").onclick = connect;
+$("addChainBtn").onclick = async () => { if (window.ethereum) await addChain(); else alert("Butuh wallet browser."); };
+$("createBtn").onclick = doCreate;
+$("refreshBtn").onclick = async () => { await refreshBalances(); await loadPots(); };
+loadPots();
+</script>
+</body>
+</html>
